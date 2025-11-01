@@ -1,0 +1,83 @@
+//appConfig
+import express from "express";
+import loggerMiddleware from "../middleware/loggerMiddleware.js";
+import mainRoutes from "../routes/mainRoutes.js";
+
+const setupApp = (app) => {
+  app.use(express.json());
+
+  // Global Middleware
+  app.use(loggerMiddleware);
+
+  // Mount Routes
+  app.use("/", mainRoutes);
+};
+
+export default setupApp;
+
+//controller
+export const publicRoute = (req, res) => {
+  res.json({
+    message: "This is a public route — no authentication required.",
+  });
+};
+
+export const protectedRoute = (req, res) => {
+  res.json({
+    message: "Welcome! You have access to the protected route.",
+  });
+};
+//midware
+  //authmidware
+   const authMiddleware = (req, res, next) => {
+  const authHeader = req.headers["authorization"];
+
+  if (!authHeader) {
+    return res.status(401).json({ error: "Authorization header missing" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  if (token !== "mysecrettoken") {
+    return res.status(403).json({ error: "Invalid or missing Bearer token" });
+  }
+
+  next();
+};
+
+export default authMiddleware;
+
+//loggermidware
+const loggerMiddleware = (req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${req.method} ${req.originalUrl}`);
+  next(); 
+};
+
+export default loggerMiddleware;
+ //mainroutes
+   import express from "express";
+import { publicRoute, protectedRoute } from "../controllers/mainController.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+
+const router = express.Router();
+
+// Public route
+router.get("/public", publicRoute);
+
+// Protected route (with token validation)
+router.get("/protected", authMiddleware, protectedRoute);
+
+export default router;
+
+//app.js
+import express from "express";
+import setupApp from "./config/appConfig.js";
+
+const app = express();
+setupApp(app); 
+
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
